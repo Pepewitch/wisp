@@ -197,7 +197,7 @@ function Form({
 
         <Section
           label="Setup script"
-          hint="Runs in each new worktree, after the files below are copied in. A repo's own .wisp/setup.sh runs first."
+          hint="Runs in each new worktree, after the files below are copied in, in your login shell as your terminal would run it. A repo's own .wisp/setup.sh runs first."
         >
           <ScriptBox
             value={setupScript}

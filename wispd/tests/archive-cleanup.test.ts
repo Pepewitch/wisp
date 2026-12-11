@@ -42,6 +42,7 @@ import { processStartTime } from "../src/procid";
 import { recordProcessGroup } from "../src/task-processes";
 import { processGroupAlive, signalProcessGroup } from "../src/process-tree";
 import { createWorktree, runSetup } from "../src/worktree";
+import { HERMETIC_SHELL } from "./helpers/hermetic-shell";
 
 const token = "archive-cleanup-token";
 
@@ -68,6 +69,7 @@ function cfg(repos: WispConfig["repos"] = []): WispConfig {
     setupTimeoutMinutes: 10,
     envAllowlist: {},
     harnessDefaults: {},
+    terminalShell: HERMETIC_SHELL,
   };
 }
 
@@ -253,7 +255,9 @@ describe("processes a setup script left running", () => {
   async function lingeringSetup(fixture: Fixture): Promise<number> {
     const pgidFile = join(mkdtempSync(join(tmpdir(), "wisp-setup-pgid-")), "pgid");
     const script = `echo $$ > ${pgidFile}; sleep 30 &`;
-    await runSetup(fixture.id, fixture.repo, fixture.worktree, {}, cfg([{ path: fixture.repo, setupScript: script }]));
+    // the login shell reads startup files from HOME: give it an empty one
+    const home = mkdtempSync(join(tmpdir(), "wisp-setup-home-"));
+    await runSetup(fixture.id, fixture.repo, fixture.worktree, { HOME: home }, cfg([{ path: fixture.repo, setupScript: script }]));
     return Number(readFileSync(pgidFile, "utf8"));
   }
 

@@ -23,8 +23,11 @@ import {
   worktreeHealth,
 } from "../src/worktree";
 import { removeWorktree } from "../src/worktree-removal";
+import { HERMETIC_SHELL, useHermeticHome } from "./helpers/hermetic-shell";
+import { projectScriptArgv } from "../src/login-shell";
 
-const cfg = { envAllowlist: {}, setupTimeoutMinutes: 5 } as WispConfig;
+// The project setup script runs in the login shell: pin a POSIX sh, as a user could.
+const cfg = { envAllowlist: {}, setupTimeoutMinutes: 5, terminalShell: HERMETIC_SHELL } as WispConfig;
 
 // test-local shell helper: sync is fine here (tests are not the daemon's thread)
 // Every fixture directory this file creates, removed once at the end. These
@@ -515,6 +518,8 @@ describe("statusSummary (web UI sidebar)", () => {
 });
 
 describe("runSetup (.wisp/setup.sh)", () => {
+  useHermeticHome();
+
   function repoWithSetup(script: string): string {
     const repo = makeRepo();
     mkdirSync(join(repo, ".wisp"), { recursive: true });
@@ -610,6 +615,36 @@ describe("runSetup (.wisp/setup.sh)", () => {
     const wt = await createWorktree(repo, "tsc006", withScript);
     await runSetup("tsc006", repo, wt.path, {}, withScript);
     expect(existsSync(join(wt.path, "only.txt"))).toBe(true);
+  });
+
+  // A daemon under launchd or systemd has none of what the user's shell
+  // startup files set up. A setup script typed as `nvm use 22` (a shell
+  // function from ~/.zshrc) must find it, as it would in their terminal.
+  test("a configured setupScript sees what the login shell's startup files define", async () => {
+    writeFileSync(join(process.env.HOME!, ".profile"), "greet() { echo \"hi $1\" > greeted.txt; }\nexport WISP_TEST_PROFILE_TOKEN=from-profile\n");
+    const repo = makeRepo();
+    const withScript = { ...cfg, repos: [{ path: repo, setupScript: "greet there\necho \"$WISP_TEST_PROFILE_TOKEN\" > token.txt" }] };
+    const wt = await createWorktree(repo, "tsc010", withScript);
+    await runSetup("tsc010", repo, wt.path, {}, withScript);
+    expect(readFileSync(join(wt.path, "greeted.txt"), "utf8")).toBe("hi there\n");
+    expect(readFileSync(join(wt.path, "token.txt"), "utf8")).toBe("from-profile\n");
+  });
+
+  test("the repo's own .wisp/setup.sh stays under bash, without the user's startup files", async () => {
+    writeFileSync(join(process.env.HOME!, ".profile"), "export WISP_TEST_PROFILE_TOKEN=from-profile\n");
+    const repo = repoWithSetup('#!/usr/bin/env bash\necho "[${WISP_TEST_PROFILE_TOKEN:-}]" > token.txt\n');
+    const wt = await createWorktree(repo, "tsc011", cfg);
+    await runSetup("tsc011", repo, wt.path, {}, cfg);
+    expect(readFileSync(join(wt.path, "token.txt"), "utf8")).toBe("[]\n");
+  });
+
+  test("a configured setupScript runs in a POSIX-family login shell, job control off; others keep bash", () => {
+    expect(projectScriptArgv("pnpm install", "/bin/zsh")).toEqual(["/bin/zsh", "-l", "-i", "-c", "set +m; pnpm install"]);
+    expect(projectScriptArgv("pnpm install", "/usr/local/bin/bash")).toEqual([
+      "/usr/local/bin/bash", "-l", "-i", "-c", "set +m; pnpm install",
+    ]);
+    // fish and nu read a different language; the script is not known to be valid there
+    expect(projectScriptArgv("pnpm install", "/opt/homebrew/bin/fish")).toEqual(["bash", "-c", "pnpm install"]);
   });
 
   test("a failing configured setupScript fails the task loudly", async () => {

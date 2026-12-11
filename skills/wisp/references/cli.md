@@ -528,7 +528,9 @@ wisp project set <path> [--name <n>] [--setup <cmd>] [--archive <cmd>] [--base <
 
 The project registry feeds the web UI's pickers and per-project automation.
 `set` edits the same fields as the web gear dialog: a setup script (runs at
-task creation, after the repo's own `.wisp/setup.sh`), an archive script
+task creation, after the repo's own `.wisp/setup.sh`, in your login shell
+with its startup files read, so `nvm use` and tokens exported in `~/.zshrc`
+work as in your terminal), an archive script
 (teardown hook; failure pauses workspace deletion for review), copy globs (files
 copied from the repo into each new worktree, e.g. `.env`), and the base branch
 new worktrees fork from. `--copy` repeats and the flags REPLACE the stored list.

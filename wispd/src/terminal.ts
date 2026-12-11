@@ -1,6 +1,5 @@
-import { existsSync } from "node:fs";
-import { userInfo } from "node:os";
 import { basename } from "node:path";
+import { loginShell } from "./login-shell";
 import {
   clampDimension,
   closePty,
@@ -101,6 +100,7 @@ export {
   ShellConflictError,
   type ShellInfo,
 } from "./terminal-tabs";
+export { loginShell, resolveLoginShell } from "./login-shell";
 
 export interface TerminalClient {
   isOpen(): boolean;
@@ -113,38 +113,6 @@ type ShellProcess = Bun.Subprocess<"ignore" | "pipe", "ignore" | "pipe", "pipe">
 
 function messageOf(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
-}
-
-/**
- * Resolve the user's login shell without assuming the daemon was launched by
- * an interactive shell. A configured value is authoritative; otherwise the
- * account database is more reliable than a service manager's inherited
- * environment. `$SHELL` remains a compatibility fallback for environments
- * where account lookup is unavailable.
- */
-export function resolveLoginShell(
-  configured: string | undefined,
-  account: string | null | undefined,
-  inherited: string | undefined,
-  platform: NodeJS.Platform = process.platform,
-  exists: (path: string) => boolean = existsSync,
-): string {
-  if (configured !== undefined) return configured;
-  if (account && exists(account)) return account;
-  if (inherited && exists(inherited)) return inherited;
-  return platform === "darwin" ? "/bin/zsh" : "/bin/bash";
-}
-
-/** The login shell for a new embedded terminal. */
-export function loginShell(configured?: string): string {
-  let account: string | null = null;
-  try {
-    account = userInfo().shell;
-  } catch {
-    // Some constrained runtimes cannot resolve the current uid. `$SHELL` and
-    // the platform default remain useful, deterministic fallbacks.
-  }
-  return resolveLoginShell(configured, account, process.env.SHELL);
 }
 
 /** The login shell invocation, on the pty and in the piped fallback alike. */

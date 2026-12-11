@@ -42,6 +42,8 @@ export interface RepoConfig {
    * Runs IN ADDITION to a repo-committed .wisp/setup.sh (which goes first):
    * that one is the team's, this one is this machine's, and dropping either
    * would silently change behaviour for repos already relying on it.
+   * Runs in the user's login shell (`terminalShell`), reading their startup
+   * files, so `nvm use` and exported tokens work as in their terminal.
    */
   setupScript?: string;
   /** Shell run in the worktree BEFORE it is removed at archive, after .wisp/cleanup.sh. */
@@ -125,7 +127,7 @@ export interface WispConfig extends SubtaskConfig {
   /** repos offered in the web UI's new-task form (merged with the repo_paths of existing tasks by GET /api/repos) */
   repos: (string | RepoConfig)[];
   stuckMinutes: number;
-  /** Absolute login-shell executable for embedded terminals; unset follows the OS account. */
+  /** Absolute login-shell executable for embedded terminals and the project setup script; unset follows the OS account. */
   terminalShell?: string;
   /** Simultaneously running tasks, including setup; never a conversation-turn budget. */
   maxConcurrentTasks?: number;
