@@ -246,9 +246,12 @@ Use [Contributing](../CONTRIBUTING.md) for isolated source development.
 Keep Wisp bound to loopback; use the [remote guide](REMOTE-ACCESS.md) for
 private HTTPS or SSH access and update its mappings after a port change.
 
-Embedded terminals use your OS account's login shell. To choose another,
-set `terminalShell` to an absolute installed shell path in `config.json` and
-restart. The shell must accept `-l`.
+Embedded terminals and each project's setup script use your OS account's
+login shell; the setup script runs it as an interactive login shell, so what
+your shell startup files set up (`nvm`, exported tokens, PATH entries) is
+there, as in your terminal. To choose another shell, set `terminalShell` to
+an absolute installed shell path in `config.json` and restart. The shell must
+accept `-l`, `-i` and `-c`.
 
 See [storage and retention](ARCHIVE-CLEANUP.md) for disk usage and cleanup,
 and the [CLI reference](../skills/wisp/references/cli.md#daemon--diagnostics)

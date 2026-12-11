@@ -172,7 +172,8 @@ harmless preferences.
   `autoRenameTasksFromPullRequests` (keep a task's title aligned with its
   linked pull request; default on),
   `setupTimeoutMinutes` (10; also caps an archive script's run), `terminalShell`
-  (an optional absolute executable path for embedded login terminals),
+  (an optional absolute executable path for embedded login terminals and
+  the project setup script),
   `envAllowlist`, `harnessDefaults`, `hiddenModels`, `modelTaskDefaults`, `jevApiKey` (the
   autopilot review judge's key), `factoryApiKey` (droid's Factory key for
   `wisp limits`) — the last two are write-only: set through Settings or

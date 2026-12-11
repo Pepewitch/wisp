@@ -7,6 +7,7 @@ import { wispCommand } from "./command";
 import { LOG_DIR, WORKTREE_ROOT, repoConfigFor, type WispConfig } from "./config";
 import { pathExists } from "./fsutil";
 import { assertWorkingDirectoryAllowed } from "./launch-policy";
+import { loginShell, projectScriptArgv } from "./login-shell";
 import { processGroupEnded, signalProcessTree } from "./process-tree";
 import { WRITE_TIMEOUT_MS } from "./subprocess";
 import { git, must } from "./git-run";
@@ -489,7 +490,9 @@ export const TEARDOWN_TIMEOUT_MINUTES = 5;
  * Worktree setup, in a fixed order: the repo's own .wisp/setup.sh first (the
  * team's, committed and shared), then the project's configured setupScript
  * (this machine's, edited in the web UI). Both run, because dropping either
- * would silently change behaviour for anyone already using it.
+ * would silently change behaviour for anyone already using it. The team's
+ * runs under `bash`; this machine's runs in the user's login shell with
+ * their startup files read, as their terminal would (projectScriptArgv).
  *
  * Both throw loudly on nonzero exit or timeout: a half-set-up worktree must
  * fail the task, not hand an agent a repo whose install did not finish.
@@ -510,7 +513,8 @@ export async function runSetup(
   }
   const configured = repoConfigFor(cfg, repoPath)?.setupScript?.trim();
   if (configured) {
-    await runScriptStep(["bash", "-c", configured], "project setup script", taskId, worktree, env, cfg, options);
+    const cmd = projectScriptArgv(configured, loginShell(cfg.terminalShell));
+    await runScriptStep(cmd, "project setup script", taskId, worktree, env, cfg, options);
   }
 }
 
